@@ -16,6 +16,7 @@ use MageOS\NewsletterCoupon\Helper\ConfigurationHelper;
 use Magento\SalesRule\Model\RuleRepository;
 use Magento\SalesRule\Api\CouponRepositoryInterface;
 use Magento\SalesRule\Model\Rule as SalesRule;
+use Psr\Log\LoggerInterface;
 
 class SaveSubscriberData
 {
@@ -50,6 +51,11 @@ class SaveSubscriberData
     protected $couponRepository;
 
     /**
+     * @var LoggerInterface
+     */
+    protected $logger;
+
+    /**
      * SaveSubscriberData constructor.
      * @param SubscriberInformationRepositoryInterface $subscriberInformationRepository
      * @param SubscriberInformationInterfaceFactory $subscriberInformationFactory
@@ -57,6 +63,7 @@ class SaveSubscriberData
      * @param RuleRepository $salesRuleRepository
      * @param SalesRule $salesRule
      * @param CouponRepositoryInterface $couponRepository
+     * @param LoggerInterface $logger
      */
     public function __construct(
         SubscriberInformationRepositoryInterface $subscriberInformationRepository,
@@ -64,7 +71,8 @@ class SaveSubscriberData
         ConfigurationHelper $configurationHelper,
         RuleRepository $salesRuleRepository,
         SalesRule $salesRule,
-        CouponRepositoryInterface $couponRepository
+        CouponRepositoryInterface $couponRepository,
+        LoggerInterface $logger
     )
     {
         $this->subscriberInformationRepository = $subscriberInformationRepository;
@@ -73,6 +81,7 @@ class SaveSubscriberData
         $this->salesRuleRepository = $salesRuleRepository;
         $this->salesRule = $salesRule;
         $this->couponRepository = $couponRepository;
+        $this->logger = $logger;
     }
 
     /**
@@ -98,14 +107,24 @@ class SaveSubscriberData
                 $subscriberInformation->setSubscriberEmail($subject->getSubscriberEmail());
                 $subscriberInformation->setIsEnabled(true);
                 if ($this->configurationHelper->isCouponGenerationEnabled()) {
-                    /**
-                     * @var Coupon $salesRuleCoupon
-                     */
-                    $salesRuleCoupon = $this->generateCoupon();
-                    if ($salesRuleCoupon !== false && $salesRuleCoupon->getCouponId()) {
-                        $subscriberInformation->setCouponId($salesRuleCoupon->getCouponId());
-                    } else {
-                        throw new LocalizedException(__('Can\'t acquire coupon, salesrule coupon type must be "Auto".'));
+                    try {
+                        /**
+                         * @var Coupon $salesRuleCoupon
+                         */
+                        $salesRuleCoupon = $this->generateCoupon();
+                        if ($salesRuleCoupon !== false && $salesRuleCoupon->getCouponId()) {
+                            $subscriberInformation->setCouponId($salesRuleCoupon->getCouponId());
+                        } else {
+                            $this->logger->error(
+                                'Can\'t acquire newsletter coupon, the selected sales rule must have '
+                                . '"Specific Coupon" type and "Use Auto Generation" enabled.'
+                            );
+                        }
+                    } catch (LocalizedException $exception) {
+                        $this->logger->error(
+                            'Newsletter coupon not generated: ' . $exception->getMessage(),
+                            ['exception' => $exception]
+                        );
                     }
                 }
                 $this->subscriberInformationRepository->save($subscriberInformation);
