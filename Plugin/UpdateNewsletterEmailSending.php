@@ -24,6 +24,8 @@ class UpdateNewsletterEmailSending
 
     const XML_PATH_SUCCESS_COUPON_EMAIL_TEMPLATE = 'newsletter/subscription/success_coupon_email_template';
 
+    const XML_PATH_SUCCESS_COUPON_EMAIL_IDENTITY = 'newsletter/subscription/success_coupon_email_identity';
+
     /**
      * @var ConfigurationHelper
      */
@@ -124,10 +126,7 @@ class UpdateNewsletterEmailSending
             if (!$this->scopeConfig->getValue(
                     self::XML_PATH_SUCCESS_COUPON_EMAIL_TEMPLATE,
                     ScopeInterface::SCOPE_STORE
-                ) || !$this->scopeConfig->getValue(
-                    Subscriber::XML_PATH_SUCCESS_EMAIL_IDENTITY,
-                    ScopeInterface::SCOPE_STORE
-                )
+                ) || !$this->getSuccessCouponEmailIdentity()
             ) {
                 return $proceed();
             }
@@ -163,10 +162,7 @@ class UpdateNewsletterEmailSending
                         'coupon_expiration_date' => $expirationDate
                     ]
                 )->setFrom(
-                    $this->scopeConfig->getValue(
-                        Subscriber::XML_PATH_SUCCESS_EMAIL_IDENTITY,
-                        ScopeInterface::SCOPE_STORE
-                    )
+                    $this->getSuccessCouponEmailIdentity()
                 )->addTo(
                     $subject->getEmail(),
                     $subject->getName()
@@ -182,6 +178,22 @@ class UpdateNewsletterEmailSending
         }
 
         return $proceed();
+    }
+
+    /**
+     * Sender of the coupon email, falling back to the standard success email sender when not configured
+     *
+     * @return mixed
+     */
+    private function getSuccessCouponEmailIdentity(): mixed
+    {
+        return $this->scopeConfig->getValue(
+            self::XML_PATH_SUCCESS_COUPON_EMAIL_IDENTITY,
+            ScopeInterface::SCOPE_STORE
+        ) ?: $this->scopeConfig->getValue(
+            Subscriber::XML_PATH_SUCCESS_EMAIL_IDENTITY,
+            ScopeInterface::SCOPE_STORE
+        );
     }
 
     /**
