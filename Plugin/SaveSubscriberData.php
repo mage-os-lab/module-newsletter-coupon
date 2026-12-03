@@ -138,7 +138,9 @@ class SaveSubscriberData
         $couponUseAutoGeneration = $usedSalesRule->getUseAutoGeneration();
 
         if ($couponType === Rule::COUPON_TYPE_SPECIFIC_COUPON && $couponUseAutoGeneration == 1) {
-            $this->salesRule->setRuleId($usedSalesRule->getRuleId());
+            $this->salesRule->setRuleId($usedSalesRule->getRuleId())
+                ->setUsesPerCoupon($usedSalesRule->getUsesPerCoupon())
+                ->setUsesPerCustomer($usedSalesRule->getUsesPerCustomer());
             /**
              * @var Coupon $coupon
              */
