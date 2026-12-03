@@ -22,5 +22,9 @@
         <plugin name="mageos_disable_newsletter_email"
                 type="MageOS\NewsletterCoupon\Plugin\UpdateNewsletterEmailSending"/>
     </type>
+    <type name="Magento\SalesRule\Model\ValidateCoupon">
+        <plugin name="mageos_validate_newsletter_coupon"
+                type="MageOS\NewsletterCoupon\Plugin\ValidateNewsletterCoupon"/>
+    </type>
 
 </config>
