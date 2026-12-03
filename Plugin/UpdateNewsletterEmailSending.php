@@ -145,32 +145,34 @@ class UpdateNewsletterEmailSending
 
                 $this->inlineTranslation->suspend();
 
-                $this->transportBuilder->setTemplateIdentifier(
-                    $this->scopeConfig->getValue(
-                        self::XML_PATH_SUCCESS_COUPON_EMAIL_TEMPLATE,
-                        ScopeInterface::SCOPE_STORE
-                    )
-                )->setTemplateOptions(
-                    [
-                        'area' => Area::AREA_FRONTEND,
-                        'store' => $this->storeManager->getStore()->getId(),
-                    ]
-                )->setTemplateVars(
-                    [
-                        'subscriber' => $subject,
-                        'coupon_code' => $coupon->getCode(),
-                        'coupon_expiration_date' => $expirationDate
-                    ]
-                )->setFrom(
-                    $this->getSuccessCouponEmailIdentity()
-                )->addTo(
-                    $subject->getEmail(),
-                    $subject->getName()
-                );
-                $transport = $this->transportBuilder->getTransport();
-                $transport->sendMessage();
-
-                $this->inlineTranslation->resume();
+                try {
+                    $this->transportBuilder->setTemplateIdentifier(
+                        $this->scopeConfig->getValue(
+                            self::XML_PATH_SUCCESS_COUPON_EMAIL_TEMPLATE,
+                            ScopeInterface::SCOPE_STORE
+                        )
+                    )->setTemplateOptions(
+                        [
+                            'area' => Area::AREA_FRONTEND,
+                            'store' => $this->storeManager->getStore()->getId(),
+                        ]
+                    )->setTemplateVars(
+                        [
+                            'subscriber' => $subject,
+                            'coupon_code' => $coupon->getCode(),
+                            'coupon_expiration_date' => $expirationDate
+                        ]
+                    )->setFrom(
+                        $this->getSuccessCouponEmailIdentity()
+                    )->addTo(
+                        $subject->getEmail(),
+                        $subject->getName()
+                    );
+                    $transport = $this->transportBuilder->getTransport();
+                    $transport->sendMessage();
+                } finally {
+                    $this->inlineTranslation->resume();
+                }
 
                 return $subject;
 
